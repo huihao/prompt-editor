@@ -24,7 +24,7 @@ concurrency:
 jobs:
   tag-and-release:
     name: Auto tag, package macOS, and publish
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
