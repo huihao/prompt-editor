@@ -351,6 +351,24 @@
       border-color: #087f5b;
     }
 
+    #toolbar button.ai-translate-btn {
+      color: #0284c7;
+      border-color: rgba(2,132,199,0.35);
+    }
+    #toolbar button.ai-translate-btn:hover {
+      background: rgba(2,132,199,0.12);
+      border-color: #0284c7;
+    }
+    #toolbar button.ai-translate-btn.is-loading {
+      opacity: 0.65;
+      cursor: progress;
+      animation: ai-pulse 1s ease-in-out infinite;
+    }
+    @media (prefers-color-scheme: dark) {
+      #toolbar button.ai-translate-btn { color: #38bdf8; border-color: rgba(56,189,248,0.35); }
+      #toolbar button.ai-translate-btn:hover { background: rgba(56,189,248,0.15); border-color: #38bdf8; }
+    }
+
     /* ─── Prompt Orchestration ───────────────────────────── */
     .prompt-workflow-overlay {
       position: fixed; inset: 0; z-index: 1120;
@@ -611,6 +629,51 @@
     .ai-prompt-editor textarea:focus { border-color: #a855f7; }
     .ai-prompt-editor textarea:disabled { opacity: 0.7; cursor: default; }
     .ai-prompt-editor > button { justify-self: start; }
+
+    /* ─── AI Roles ─────────────────────────────────────────── */
+    .role-settings-tab .ai-role-settings { border-top: 0; padding-top: 0; }
+    .ai-role-layout {
+      display: grid; grid-template-columns: 220px minmax(0, 1fr);
+      gap: 14px; align-items: start;
+    }
+    .ai-role-sidebar { display: grid; gap: 8px; }
+    .ai-role-list {
+      display: grid; gap: 6px; max-height: 340px; overflow-y: auto;
+      padding-right: 2px;
+    }
+    .ai-role-item {
+      display: grid; gap: 2px; text-align: left; cursor: pointer;
+      padding: 8px 10px; border-radius: 7px;
+      background: var(--btn-bg, #f5f5f7); color: var(--fg, #1d1d1f);
+      border: 1px solid var(--border, #e5e5e5);
+    }
+    .ai-role-item:hover { background: var(--btn-hover, #ebebeb); }
+    .ai-role-item.active { border-color: #a855f7; background: rgba(168,85,247,0.1); }
+    .ai-role-item-name { font-size: 13px; font-weight: 600; }
+    .ai-role-item-desc { font-size: 11px; opacity: 0.65; }
+    .ai-role-editor { display: grid; gap: 10px; }
+    .ai-role-field { display: grid; gap: 5px; }
+    .ai-role-field label { font-size: 12px; font-weight: 600; }
+    .ai-role-field input,
+    .ai-role-field textarea {
+      box-sizing: border-box; width: 100%; padding: 8px 10px;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--btn-bg, #f5f5f7); color: var(--fg, #1d1d1f);
+      border: 1px solid var(--border, #e5e5e5); border-radius: 7px; outline: none;
+    }
+    .ai-role-field textarea { min-height: 180px; resize: vertical; }
+    .ai-role-field input:focus,
+    .ai-role-field textarea:focus { border-color: #a855f7; }
+    .ai-role-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ai-role-meta { font-size: 11px; opacity: 0.6; }
+    .ai-role-empty { font-size: 13px; opacity: 0.6; padding: 12px; }
+    .ai-btn-secondary.danger { color: #d03030; }
+    .ai-enhance-role-label { font-size: 12px; font-weight: 600; }
+    .ai-enhance-role-select {
+      max-width: 190px; padding: 5px 8px; font-size: 12px;
+      background: var(--btn-bg, #f5f5f7); color: var(--fg, #1d1d1f);
+      border: 1px solid var(--border, #e5e5e5); border-radius: 7px;
+    }
     .ai-test-result {
       padding: 9px 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
     }
@@ -643,8 +706,15 @@
       .ai-settings-field select,
       .ai-settings-field input,
       .ai-prompt-editor select,
-      .ai-prompt-editor textarea { background: #2d2d2d; border-color: #3e3e3e; color: #d4d4d4; }
+      .ai-prompt-editor textarea,
+      .ai-role-field input,
+      .ai-role-field textarea,
+      .ai-enhance-role-select { background: #2d2d2d; border-color: #3e3e3e; color: #d4d4d4; }
       .ai-apikey-row button { background: #2d2d2d; border-color: #3e3e3e; color: #d4d4d4; }
+      .ai-role-item { background: #2d2d2d; border-color: #3e3e3e; color: #d4d4d4; }
+      .ai-role-item:hover { background: #3a3a3a; }
+      .ai-role-item.active { border-color: #a855f7; background: rgba(168,85,247,0.15); }
+      .ai-btn-secondary.danger { color: #ff6b6b; }
       .ai-settings-footer { border-color: #3e3e3e; }
       .ai-btn-secondary { background: #2d2d2d; border-color: #3e3e3e; color: #d4d4d4; }
       .ai-btn-secondary:hover { background: #3a3a3a; }
@@ -1421,7 +1491,7 @@
       font-size: 12px;
     }
     .prompt-memory-result {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
       cursor: default;
     }
     .prompt-memory-path {
@@ -1466,6 +1536,43 @@
     }
     .prompt-memory-result.expanded .prompt-memory-result-content {
       max-height: none;
+    }
+    .prompt-memory-group-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .prompt-memory-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 2px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+    .prompt-memory-group-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .prompt-memory-copy {
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .prompt-memory-copy:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
     .prompt-memory-empty {
       padding: 12px;
@@ -4272,6 +4379,9 @@
       </button>
       <button id="btn-ai-enhance" class="icon-btn-toolbar ai-enhance-btn" title="AI Enhance Prompt (⌘⇧E)" data-icon="wand-sparkles" aria-label="AI Enhance Prompt">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>
+      </button>
+      <button id="btn-ai-translate" class="icon-btn-toolbar ai-translate-btn" title="Translate to English (⌘⇧L)" data-icon="languages" aria-label="Translate to English">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
       </button>
       <button id="btn-ai-orchestrate" class="icon-btn-toolbar ai-orchestrate-btn" title="Orchestrate Prompt" data-icon="git-branch" aria-label="Orchestrate Prompt">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>

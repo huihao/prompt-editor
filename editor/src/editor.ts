@@ -34,6 +34,7 @@ import { snippetManagerUI } from './snippet-manager-ui';
 import type { Snippet } from './snippet-manager';
 import { aiAutocomplete } from './ai-autocomplete';
 import { enhancePrompt } from './ai-enhance';
+import { translateToEnglish } from './ai-translate';
 import { showPromptOrchestration, showWorkflowManager } from './prompt-orchestration-ui';
 import { showSettings } from './settings-ui';
 import { historyStore } from './history-store';
@@ -311,6 +312,13 @@ const state = EditorState.create({
         key: 'Mod-Shift-e',
         run: () => {
           enhancePrompt(view);
+          return true;
+        },
+      },
+      {
+        key: 'Mod-Shift-l',
+        run: () => {
+          translateToEnglish(view);
           return true;
         },
       },
@@ -693,6 +701,11 @@ document.getElementById('btn-save')!.addEventListener('click', () => {
 // AI Enhance button
 document.getElementById('btn-ai-enhance')?.addEventListener('click', () => {
   enhancePrompt(view);
+});
+
+// One-button Translate to English
+document.getElementById('btn-ai-translate')?.addEventListener('click', () => {
+  translateToEnglish(view);
 });
 
 document.getElementById('btn-ai-orchestrate')?.addEventListener('click', () => {

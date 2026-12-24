@@ -1,4 +1,4 @@
-export type AIUsageFeature = 'enhance' | 'orchestration' | 'autocomplete';
+export type AIUsageFeature = 'enhance' | 'translate' | 'orchestration' | 'autocomplete';
 
 export interface AIUsageRecord {
   timestamp: number;

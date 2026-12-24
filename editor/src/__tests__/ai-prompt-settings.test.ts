@@ -14,7 +14,7 @@ describe('AI prompt settings panel', () => {
     const container = document.createElement('div');
     mountAIPromptSettingsPanel(container);
 
-    expect(container.querySelectorAll('[data-ai-prompt-editor]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-ai-prompt-editor]')).toHaveLength(4);
     expect(container.querySelector('#ai-provider-select')).toBeNull();
     expect(container.querySelector<HTMLTextAreaElement>('#ai-prompt-content-enhance')?.value)
       .toBe(DEFAULT_AI_PROMPTS.enhance);

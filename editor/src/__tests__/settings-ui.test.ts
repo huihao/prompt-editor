@@ -18,6 +18,7 @@ describe('unified settings', () => {
     expect(document.querySelector('[data-settings-tab="general"]')?.textContent).toContain('General');
     expect(document.querySelector('[data-settings-tab="ai"]')?.textContent).toContain('AI Provider');
     expect(document.querySelector('[data-settings-tab="prompts"]')?.textContent).toContain('Prompt Writing');
+    expect(document.querySelector('[data-settings-tab="roles"]')?.textContent).toContain('Roles');
     expect(document.querySelector('#settings-locale')).not.toBeNull();
 
     document.querySelector<HTMLButtonElement>('[data-settings-tab="ai"]')!.click();
@@ -25,8 +26,12 @@ describe('unified settings', () => {
     expect(document.querySelector('[data-ai-prompt-editor]')).toBeNull();
 
     document.querySelector<HTMLButtonElement>('[data-settings-tab="prompts"]')!.click();
-    expect(document.querySelectorAll('[data-ai-prompt-editor]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-ai-prompt-editor]')).toHaveLength(4);
     expect(document.querySelector('#ai-provider-select')).toBeNull();
+
+    document.querySelector<HTMLButtonElement>('[data-settings-tab="roles"]')!.click();
+    expect(document.querySelector('#ai-role-list')).not.toBeNull();
+    expect(document.querySelector('[data-ai-prompt-editor]')).toBeNull();
   });
 
   it('changes and persists language from General settings', () => {

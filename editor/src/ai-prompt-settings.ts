@@ -19,6 +19,7 @@ export interface AIPromptSettingsPanelOptions {
 
 const PROMPT_LABELS: Record<AIPromptFeature, string> = {
   enhance: 'Prompt Enhance',
+  translate: 'Translate to English',
   autocomplete: 'AI Autocomplete',
   orchestration: 'Prompt Orchestration',
 };

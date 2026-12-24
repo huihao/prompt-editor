@@ -10,6 +10,7 @@ const toolbarIcons = {
   'btn-template-mode': ['file-pen-line', 'Template Edit Mode'],
   'btn-files': ['file-symlink', 'File References'],
   'btn-ai-enhance': ['wand-sparkles', 'AI Enhance Prompt'],
+  'btn-ai-translate': ['languages', 'Translate to English'],
   'btn-ai-orchestrate': ['git-branch', 'Orchestrate Prompt'],
   'btn-workflows': ['list-tree', 'Prompt Workflows'],
   'btn-settings': ['settings', 'Settings'],

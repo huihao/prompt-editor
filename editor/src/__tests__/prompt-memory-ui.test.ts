@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bridge } from '../bridge';
 import { initPromptMemoryUI } from '../prompt-memory-ui';
 
 beforeEach(() => {
@@ -78,5 +79,69 @@ describe('prompt memory UI', () => {
 
     document.querySelector<HTMLButtonElement>('[data-action="close"]')!.click();
     expect(controller.cancelScan).toHaveBeenCalled();
+  });
+
+  it('groups scan results by project directory', async () => {
+    const controller = {
+      detectDirectories: vi.fn(async () => []),
+      items: [
+        { id: 'a', content: 'prompt alpha', agents: ['codex'], sourceDirectories: [], projectDirectory: '/work/project-a' },
+        { id: 'b', content: 'prompt beta', agents: ['codex'], sourceDirectories: [], projectDirectory: '/work/project-b' },
+        { id: 'c', content: 'prompt orphan', agents: ['codex'], sourceDirectories: [] },
+      ],
+    };
+    initPromptMemoryUI(controller as any);
+
+    window.dispatchEvent(new CustomEvent('prompt-memory:open'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    window.dispatchEvent(new CustomEvent('prompt-memory:update'));
+
+    const headers = [...document.querySelectorAll('.prompt-memory-group-name')].map(el => el.textContent);
+    expect(headers).toEqual(['project-a', 'project-b', 'Unknown Project']);
+
+    const toggle = document.querySelector<HTMLInputElement>('[data-role="group-by-project"]')!;
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change'));
+    expect(document.querySelector('.prompt-memory-group-name')).toBeNull();
+  });
+
+  it('copies a single prompt from its row copy button', async () => {
+    const copySpy = vi.spyOn(bridge, 'copyToClipboard').mockResolvedValue(true);
+    const controller = {
+      detectDirectories: vi.fn(async () => []),
+      items: [{ id: 'a', content: 'single prompt', agents: ['codex'], sourceDirectories: [] }],
+    };
+    initPromptMemoryUI(controller as any);
+
+    window.dispatchEvent(new CustomEvent('prompt-memory:open'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    window.dispatchEvent(new CustomEvent('prompt-memory:update'));
+
+    document.querySelector<HTMLButtonElement>('.prompt-memory-copy')!.click();
+    await vi.waitFor(() => expect(copySpy).toHaveBeenCalledWith('single prompt'));
+    copySpy.mockRestore();
+  });
+
+  it('copies all selected prompts joined together', async () => {
+    const copySpy = vi.spyOn(bridge, 'copyToClipboard').mockResolvedValue(true);
+    const controller = {
+      detectDirectories: vi.fn(async () => []),
+      items: [
+        { id: 'a', content: 'first', agents: ['codex'], sourceDirectories: [], selected: true },
+        { id: 'b', content: 'second', agents: ['codex'], sourceDirectories: [], selected: true },
+        { id: 'c', content: 'not selected', agents: ['codex'], sourceDirectories: [] },
+      ],
+    };
+    initPromptMemoryUI(controller as any);
+
+    window.dispatchEvent(new CustomEvent('prompt-memory:open'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    window.dispatchEvent(new CustomEvent('prompt-memory:update'));
+
+    const button = document.querySelector<HTMLButtonElement>('[data-action="copy-selected"]')!;
+    expect(button.disabled).toBe(false);
+    button.click();
+    await vi.waitFor(() => expect(copySpy).toHaveBeenCalledWith('first\n\n---\n\nsecond'));
+    copySpy.mockRestore();
   });
 });

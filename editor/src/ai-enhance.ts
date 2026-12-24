@@ -6,6 +6,13 @@ import { isAIConfigured } from './ai-config';
 import { getAIPrompt } from './ai-prompts';
 import { showSettings } from './settings-ui';
 import { formatUsageLine } from './ai-usage';
+import {
+  composeRolePrompt,
+  getAIRole,
+  getAIRoles,
+  getLastUsedAIRoleId,
+  setLastUsedAIRole,
+} from './ai-roles';
 
 let enhanceOverlay: HTMLElement | null = null;
 
@@ -48,6 +55,8 @@ export function enhancePrompt(view: EditorView): void {
       <div class="ai-enhance-header">
         <span class="ai-enhance-title">✨ AI Enhance Prompt</span>
         <div class="ai-enhance-header-actions">
+          <label class="ai-enhance-role-label" for="ai-enhance-role">Role</label>
+          <select id="ai-enhance-role" class="ai-enhance-role-select" aria-label="Role"></select>
           <span class="ai-enhance-status" id="ai-enhance-status">Ready</span>
           <button class="ai-settings-close" id="ai-enhance-close">×</button>
         </div>
@@ -89,6 +98,24 @@ export function enhancePrompt(view: EditorView): void {
   const applyBtn = overlay.querySelector('#ai-enhance-apply') as HTMLButtonElement;
   const generateBtn = overlay.querySelector('#ai-enhance-generate') as HTMLButtonElement;
   const usageEl = overlay.querySelector('#ai-enhance-usage') as HTMLElement;
+  const roleSelect = overlay.querySelector('#ai-enhance-role') as HTMLSelectElement;
+
+  const roles = getAIRoles();
+  const lastUsedRoleId = getLastUsedAIRoleId();
+  roleSelect.innerHTML = [
+    '<option value="">No role (general)</option>',
+    ...roles.map(role => `<option value="${escapeHtml(role.id)}">${escapeHtml(role.name)}</option>`),
+  ].join('');
+  const initialRoleId = roles.some(role => role.id === lastUsedRoleId) ? lastUsedRoleId! : '';
+  roleSelect.value = initialRoleId;
+
+  roleSelect.addEventListener('change', () => {
+    setLastUsedAIRole(roleSelect.value || null);
+  });
+
+  function currentRole() {
+    return getAIRole(roleSelect.value);
+  }
 
   function renderAccumulated(): void {
     enhancedEl.textContent = accumulated;
@@ -130,7 +157,7 @@ export function enhancePrompt(view: EditorView): void {
 
     abortCtrl = streamAIText(
       [
-        { role: 'system', content: getAIPrompt('enhance') },
+        { role: 'system', content: composeRolePrompt(getAIPrompt('enhance'), currentRole()) },
         { role: 'user', content: content },
       ],
       async (chunk) => {

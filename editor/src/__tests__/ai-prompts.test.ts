@@ -50,6 +50,7 @@ describe('AI prompt resolution', () => {
       autocomplete: { mode: 'custom', content: 'Continue concisely.' },
     })).toEqual({
       enhance: { mode: 'default', content: '' },
+      translate: { mode: 'default', content: '' },
       autocomplete: { mode: 'custom', content: 'Continue concisely.' },
       orchestration: { mode: 'default', content: '' },
     });

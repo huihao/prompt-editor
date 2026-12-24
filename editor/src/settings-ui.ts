@@ -1,8 +1,9 @@
 import { mountAISettingsPanel } from './ai-config';
 import { mountAIPromptSettingsPanel } from './ai-prompt-settings';
+import { mountAIRoleSettingsPanel } from './ai-role-settings';
 import { applyTranslations, getLocale, setLocale } from './i18n';
 
-export type SettingsTabId = 'general' | 'ai' | 'prompts';
+export type SettingsTabId = 'general' | 'ai' | 'prompts' | 'roles';
 
 interface SettingsTab {
   id: SettingsTabId;
@@ -44,6 +45,14 @@ const settingsTabs: SettingsTab[] = [
     id: 'prompts',
     label: 'Prompt Writing',
     render: container => mountAIPromptSettingsPanel(container, {
+      onSave: closeSettings,
+      onCancel: closeSettings,
+    }),
+  },
+  {
+    id: 'roles',
+    label: 'Roles',
+    render: container => mountAIRoleSettingsPanel(container, {
       onSave: closeSettings,
       onCancel: closeSettings,
     }),

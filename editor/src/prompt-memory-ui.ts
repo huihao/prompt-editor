@@ -52,6 +52,7 @@ async function openModal(controller: PromptMemoryController): Promise<void> {
         <div class="prompt-memory-footer-actions">
           <button data-action="start-scan">Confirm Scan</button>
           <button data-action="cancel-scan" hidden>Cancel</button>
+          <button data-action="copy-selected" disabled>Copy Selected</button>
           <button data-action="save-selected" disabled>Save to Favorites</button>
         </div>
       </div>
@@ -83,6 +84,12 @@ function bindEvents(controller: PromptMemoryController): void {
   root.querySelector('[data-action="cancel-scan"]')?.addEventListener('click', () => {
     controller.cancelScan();
     renderResults(controller);
+  });
+  root.querySelector('[data-action="copy-selected"]')?.addEventListener('click', async event => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const selected = (controller.items ?? []).filter(item => item.selected && !item.existsInHistory && !item.saved);
+    if (selected.length === 0) return;
+    await copyItems(selected, button);
   });
   root.querySelector('[data-action="save-selected"]')?.addEventListener('click', async () => {
     await controller.saveSelectedToFavorites();
@@ -143,15 +150,22 @@ function renderResults(controller: PromptMemoryController): void {
         <option value="all">All agents</option>
         ${agentOptions()}
       </select>
+      <label class="prompt-memory-group-toggle">
+        <input data-role="group-by-project" type="checkbox" checked> Group by project
+      </label>
     </div>
     <div data-role="result-list"></div>
   `;
 
   const search = container.querySelector<HTMLInputElement>('[data-role="result-search"]')!;
   const agent = container.querySelector<HTMLSelectElement>('[data-role="result-agent"]')!;
+  const groupToggle = container.querySelector<HTMLInputElement>('[data-role="group-by-project"]')!;
   const renderList = () => {
     const filtered = filterItems(items, search.value, agent.value);
-    container.querySelector<HTMLElement>('[data-role="result-list"]')!.innerHTML = filtered.map(item => resultRow(item)).join('');
+    const list = container.querySelector<HTMLElement>('[data-role="result-list"]')!;
+    list.innerHTML = groupToggle.checked
+      ? renderGrouped(filtered)
+      : filtered.map(item => resultRow(item)).join('');
     container.querySelectorAll<HTMLInputElement>('.prompt-memory-result input[type="checkbox"]').forEach(input => {
       input.addEventListener('change', () => {
         const item = items.find(candidate => candidate.id === input.dataset.itemId);
@@ -164,12 +178,61 @@ function renderResults(controller: PromptMemoryController): void {
         content.closest('.prompt-memory-result')?.classList.toggle('expanded');
       });
     });
+    container.querySelectorAll<HTMLButtonElement>('.prompt-memory-copy').forEach(button => {
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const item = items.find(candidate => candidate.id === button.dataset.copyId);
+        if (item) void copyItems([item], button);
+      });
+    });
     updateFooter(controller);
   };
 
   search.addEventListener('input', renderList);
   agent.addEventListener('change', renderList);
+  groupToggle.addEventListener('change', renderList);
   renderList();
+}
+
+function renderGrouped(items: PromptMemoryItem[]): string {
+  const groups = new Map<string, PromptMemoryItem[]>();
+  for (const item of items) {
+    const key = item.projectDirectory?.trim() || 'Unknown Project';
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.entries()].map(([path, groupItems]) => `
+    <div class="prompt-memory-group">
+      <div class="prompt-memory-group-header" title="${escapeHtml(path)}">
+        <span class="prompt-memory-group-name">${escapeHtml(folderName(path))}</span>
+        <span class="prompt-memory-badge">${groupItems.length}</span>
+      </div>
+      ${groupItems.map(item => resultRow(item)).join('')}
+    </div>
+  `).join('');
+}
+
+function folderName(path: string): string {
+  const trimmed = path.replace(/[/\\]+$/, '');
+  return trimmed.split(/[/\\]/).pop() || path;
+}
+
+async function copyItems(items: PromptMemoryItem[], button?: HTMLButtonElement): Promise<void> {
+  const content = items.map(item => item.content).join('\n\n---\n\n');
+  const ok = await bridge.copyToClipboard(content);
+  if (button) flashCopied(button, ok);
+}
+
+function flashCopied(button: HTMLButtonElement, ok: boolean): void {
+  const original = button.textContent ?? '';
+  button.textContent = ok ? 'Copied' : 'Failed';
+  button.disabled = true;
+  setTimeout(() => {
+    button.textContent = original;
+    button.disabled = false;
+  }, 1200);
 }
 
 function filterItems(items: PromptMemoryItem[], query: string, agent: string): PromptMemoryItem[] {
@@ -189,6 +252,7 @@ function resultRow(item: PromptMemoryItem): string {
       <input type="checkbox" data-item-id="${escapeHtml(item.id)}" ${item.selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
       <span class="prompt-memory-result-content">${escapeHtml(item.content)}</span>
       <span class="prompt-memory-badge">${escapeHtml(status)}</span>
+      <button type="button" class="prompt-memory-copy" data-copy-id="${escapeHtml(item.id)}" title="Copy to clipboard">Copy</button>
     </label>
   `;
 }
@@ -197,6 +261,7 @@ function updateFooter(controller: PromptMemoryController): void {
   const selected = (controller.items ?? []).filter(item => item.selected && !item.existsInHistory && !item.saved).length;
   const status = getRoot().querySelector<HTMLElement>('[data-role="status"]');
   const save = getRoot().querySelector<HTMLButtonElement>('[data-action="save-selected"]');
+  const copy = getRoot().querySelector<HTMLButtonElement>('[data-action="copy-selected"]');
   if (status) {
     status.textContent = controller.isScanning
       ? `Scanning · ${selected} selected`
@@ -205,6 +270,7 @@ function updateFooter(controller: PromptMemoryController): void {
         : `${selected} selected`;
   }
   if (save) save.disabled = selected === 0;
+  if (copy) copy.disabled = selected === 0;
 }
 
 function updateScanControls(controller: PromptMemoryController): void {

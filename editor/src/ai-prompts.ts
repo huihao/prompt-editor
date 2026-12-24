@@ -1,6 +1,6 @@
 import { getAIConfig, type AIConfig } from './ai-config';
 
-export type AIPromptFeature = 'enhance' | 'autocomplete' | 'orchestration';
+export type AIPromptFeature = 'enhance' | 'translate' | 'autocomplete' | 'orchestration';
 export type AIPromptMode = 'default' | 'custom';
 
 export interface AIPromptSetting {
@@ -12,6 +12,7 @@ export type AIPromptSettings = Record<AIPromptFeature, AIPromptSetting>;
 
 export const AI_PROMPT_FEATURES = [
   'enhance',
+  'translate',
   'autocomplete',
   'orchestration',
 ] as const satisfies readonly AIPromptFeature[];
@@ -24,6 +25,12 @@ export const DEFAULT_AI_PROMPTS: Readonly<Record<AIPromptFeature, string>> = {
 - More effective for AI assistants to understand and execute
 
 Return ONLY the improved prompt text. Do not add any explanation, preamble, or commentary.`,
+  translate: `You are an expert technical translator specializing in AI prompts. Translate the given prompt into clear, natural, idiomatic English.
+
+Rules:
+- Return ONLY the translated English text. Do not add explanations, preamble, or surrounding quotes/fences.
+- Preserve all formatting, markdown structure, code blocks, XML/HTML tags, variables (such as {{var}}), file references (such as @path/to/file), URLs, and technical identifiers exactly as written.
+- Keep text that is already in English unchanged unless minor adjustment is needed for seamless reading.`,
   autocomplete: `You are an expert prompt engineer assistant. The user is writing a prompt. Based on what they've written, suggest a concise and useful continuation or follow-up prompt (1-3 sentences maximum).
 
 Rules:

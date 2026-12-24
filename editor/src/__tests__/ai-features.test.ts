@@ -105,6 +105,29 @@ describe('AI features', () => {
     expect(document.querySelector('#ai-diff-enhanced')?.textContent).toBe('partial');
   });
 
+  it('appends the selected role to the enhance system prompt', () => {
+    enhancePrompt(createView('draft'));
+    const select = document.querySelector<HTMLSelectElement>('#ai-enhance-role')!;
+    expect(select.options.length).toBeGreaterThan(1);
+
+    select.value = 'designer';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector<HTMLButtonElement>('#ai-enhance-generate')!.click();
+
+    const system = streamAITextMock.mock.calls[0][0][0];
+    expect(system.content).toContain('custom enhance');
+    expect(system.content).toContain('UI/UX Designer');
+  });
+
+  it('remembers the role used for the last enhancement', () => {
+    enhancePrompt(createView('draft'));
+    const select = document.querySelector<HTMLSelectElement>('#ai-enhance-role')!;
+    select.value = 'frontend';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(localStorage.getItem('promptEditor:aiRole:lastUsed')).toBe('frontend');
+  });
+
   it('shows autocomplete at the cursor instead of only at the end of the document', async () => {
     vi.useFakeTimers();
     const view = createView('alpha beta gamma', 16, 16);
