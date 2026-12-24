@@ -65,5 +65,5 @@ jobs:
       - name: Report artifacts
         if: success()
         run: |
-          echo "## Release artifacts" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}" >> "$GITHUB_STEP_SUMMARY"
+          VERSION="${GITHUB_REF_NAME#v}"
+          ./scripts/generate-release-notes.sh "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$VERSION" signed >> "$GITHUB_STEP_SUMMARY"

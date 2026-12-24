@@ -31,26 +31,21 @@ jobs:
           VERSION=$(node -p "require('./editor/package.json').version")
           ./scripts/check-version.sh "$VERSION"
           ./scripts/package-macos.sh "$VERSION"
-          TAG="dev-${VERSION}-$(date +%Y%m%d).${GITHUB_RUN_NUMBER}"
+          TAG="dev-${VERSION}-$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.pkg.outputs.tag }}
+          VERSION: ${{ steps.pkg.outputs.version }}
         run: |
-          cat > notes.md <<'EOF'
-          Unsigned development build — not signed or notarized. For testing only.
-
-          macOS will block the first launch. Either right-click the app and choose Open, or run:
-
-              xattr -dr com.apple.quarantine /Applications/PromptEditor.app
-          EOF
+          ./scripts/generate-release-notes.sh "$GITHUB_REPOSITORY" "$TAG" "$VERSION" unsigned > "$RUNNER_TEMP/release-notes.md"
           gh release create "$TAG" build/release/* \
             --prerelease \
-            --notes-file notes.md \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
             --title "Prompt Editor $TAG (unsigned dev build)"
       - name: Report artifacts
         if: success()
         run: |
-          echo "## Unsigned dev build" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ steps.pkg.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"

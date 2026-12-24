@@ -17,7 +17,7 @@ Prompt Editor 是一个为编程智能体（coding agent）和终端工具打造
 
 ## 安装
 
-从 GitHub Release 下载 `.dmg`，打开后将 **Prompt Editor** 拖入「应用程序」。`.tar.gz` 面向自动化或不便挂载磁盘镜像的环境。安装前请校验附带的校验和：
+从 [GitHub Releases](https://github.com/huihao/prompt-editor/releases) 页面下载 `.dmg`（正式签名版本也可直接访问 [最新正式版](https://github.com/huihao/prompt-editor/releases/latest)），打开后将 **Prompt Editor** 拖入「应用程序」。`.tar.gz` 面向自动化或不便挂载磁盘镜像的环境。安装前请校验附带的校验和：
 
 ```bash
 shasum -a 256 -c PromptEditor-0.1.0-macos-universal.dmg.sha256

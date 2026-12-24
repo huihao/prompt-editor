@@ -17,7 +17,7 @@ macOS 12 or newer is the supported platform. Windows and Linux ports remain expe
 
 ## Install
 
-Download the `.dmg` from the GitHub Release, open it, and drag **Prompt Editor** to **Applications**. The `.tar.gz` is provided for automation and environments where mounting a disk image is inconvenient. Verify the adjacent checksum before installation:
+Download the `.dmg` from the [GitHub Releases](https://github.com/huihao/prompt-editor/releases) page (official signed releases are also linked at [Latest Release](https://github.com/huihao/prompt-editor/releases/latest)), open it, and drag **Prompt Editor** to **Applications**. The `.tar.gz` is provided for automation and environments where mounting a disk image is inconvenient. Verify the adjacent checksum before installation:
 
 ```bash
 shasum -a 256 -c PromptEditor-0.1.0-macos-universal.dmg.sha256

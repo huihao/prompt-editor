@@ -1,0 +1,92 @@
+name: Auto Tag and Release
+
+# Automatically creates a git tag, builds & packages the macOS Universal 2 app,
+# publishes a GitHub Release, and outputs direct download links on every push to main.
+#
+# Official signed/notarized releases still use release.yml (push a v* tag).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "website/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  tag-and-release:
+    name: Auto tag, package macOS, and publish
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: corepack enable
+      - run: corepack pnpm install --dir editor --frozen-lockfile
+
+      - name: Determine version and tag
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./editor/package.json').version")
+          ./scripts/check-version.sh "$VERSION"
+          TAG="dev-${VERSION}-$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: make test
+
+      - name: Build and package macOS Universal 2
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: ./scripts/package-macos.sh "$VERSION"
+
+      - name: Create and push git tag
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Auto release $TAG (version $VERSION)"
+          git push origin "$TAG"
+
+      - name: Generate release notes with download links
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          ./scripts/generate-release-notes.sh "$GITHUB_REPOSITORY" "$TAG" "$VERSION" unsigned > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          gh release create "$TAG" build/release/* \
+            --verify-tag \
+            --prerelease \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --title "Prompt Editor $TAG"
+
+      - name: Report download links
+        if: success()
+        run: |
+          cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"

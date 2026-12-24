@@ -7,7 +7,9 @@
 | Rust and editor quality | Ubuntu | rustfmt, Clippy, strict TypeScript, Rust/editor tests, production editor build, LCOV coverage | Combined coverage artifact |
 | macOS Apple Silicon | macOS 14 | all deterministic tests, Swift tests, Universal 2 build, architecture verification | Universal app bundle |
 
-`Release` runs for tags matching `v*`. It checks version consistency, repeats tests, builds both macOS architectures, requires Developer ID credentials, notarizes the DMG, generates SHA-256 files, and publishes every artifact with generated release notes.
+`Auto Tag and Release` (`auto-release.yml`) runs on every push to `main` (ignoring doc/website-only changes) and can also be triggered manually. It checks version consistency, runs tests, packages the unsigned macOS Universal 2 app, creates and pushes a `dev-<version>-<YYYYMMDD>.<run>` git tag, publishes a GitHub prerelease, and writes direct download links for `.dmg`, `.tar.gz`, and `.sha256` artifacts to both the release notes and the workflow summary.
+
+`Release` (`release.yml`) runs for tags matching `v*`. It checks version consistency, repeats tests, builds both macOS architectures, requires Developer ID credentials, notarizes the DMG, generates SHA-256 files, and publishes every artifact with generated release notes and direct download links in the workflow summary.
 
 Reproduce the primary gates locally:
 
